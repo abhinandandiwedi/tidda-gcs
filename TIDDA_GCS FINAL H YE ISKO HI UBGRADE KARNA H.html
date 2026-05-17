@@ -1,0 +1,1130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TIDDA GCS v2.0 — Tactical Intelligence</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* ======================================================
+   DESIGN SYSTEM — Merged from ZIP (blue) + HTML (green)
+   ====================================================== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:        #050505;
+  --panel:     #080808;
+  --card:      #0e0e0e;
+  --secondary: #111111;
+  --border:    #1e293b;
+  --border2:   #162032;
+  --accent:    #2563eb;
+  --accent2:   #1d4ed8;
+  --success:   #10b981;
+  --warning:   #f59e0b;
+  --danger:    #ef4444;
+  --text:      #cbd5e1;
+  --muted:     #64748b;
+  --green:     #1D9E75;
+  --amber:     #EF9F27;
+  --red:       #E24B4A;
+  --r:         6px;
+}
+
+html, body { height: 100%; overflow: hidden; }
+body { background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; font-size: 13px; }
+* { font-family: 'Inter', sans-serif; }
+.mono { font-family: 'JetBrains Mono', monospace; }
+
+/* ===================== BOOT SCREEN ===================== */
+#boot {
+  position: fixed; inset: 0;
+  background: var(--bg);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 9999;
+  transition: opacity 0.7s ease, transform 0.7s ease;
+}
+#boot.hidden { opacity: 0; transform: scale(1.05); pointer-events: none; }
+
+.boot-inner { text-align: center; max-width: 420px; width: 100%; padding: 32px; }
+
+.boot-shield {
+  width: 96px; height: 96px;
+  background: var(--accent);
+  border-radius: 16px;
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto 40px;
+  box-shadow: 0 0 60px rgba(37,99,235,0.4);
+  position: relative;
+}
+.boot-shield svg { width: 48px; height: 48px; color: white; }
+.boot-ring {
+  position: absolute; inset: -20px;
+  border: 1px dashed rgba(37,99,235,0.4);
+  border-radius: 50%;
+  animation: spin 15s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.boot-title { font-size: 56px; font-weight: 900; color: white; letter-spacing: -2px; text-transform: uppercase; margin-bottom: 8px; }
+.boot-title span { color: var(--accent); }
+.boot-sub { font-size: 10px; font-family: 'JetBrains Mono', monospace; color: var(--muted); letter-spacing: 5px; text-transform: uppercase; margin-bottom: 48px; opacity: 0.7; }
+
+.boot-btn-wrap { background: var(--secondary); border-radius: 16px; padding: 4px; max-width: 280px; margin: 0 auto; }
+.boot-btn {
+  width: 100%; padding: 16px;
+  background: var(--accent); color: white;
+  border: none; border-radius: 12px;
+  font-size: 11px; font-weight: 800;
+  letter-spacing: 3px; text-transform: uppercase;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  transition: background 0.2s, transform 0.1s;
+  box-shadow: 0 8px 24px rgba(37,99,235,0.3);
+}
+.boot-btn:hover { background: var(--accent2); }
+.boot-btn:active { transform: scale(0.97); }
+
+/* Scanline */
+.scanline { position: relative; overflow: hidden; }
+.scanline::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(to bottom, transparent 0%, rgba(37,99,235,0.025) 50%, transparent 100%);
+  animation: scan 4s linear infinite; pointer-events: none;
+}
+@keyframes scan { 0%{transform:translateY(-100%)} 100%{transform:translateY(100%)} }
+
+/* ===================== MAIN APP ===================== */
+#app { display: none; height: 100vh; flex-direction: row; }
+#app.visible { display: flex; }
+
+/* ===================== SIDEBAR ===================== */
+.sidebar {
+  width: 220px; min-width: 220px;
+  background: var(--panel);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+}
+.sidebar-logo {
+  padding: 20px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 10px;
+}
+.sidebar-shield {
+  width: 32px; height: 32px;
+  background: var(--accent); border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 4px 12px rgba(37,99,235,0.3);
+  flex-shrink: 0;
+}
+.sidebar-shield svg { width: 18px; height: 18px; color: white; }
+.sidebar-title { font-size: 16px; font-weight: 900; color: white; letter-spacing: -0.5px; text-transform: uppercase; }
+.sidebar-title span { color: var(--accent); }
+
+.sidebar-nav { flex: 1; padding: 12px 8px; display: flex; flex-direction: column; gap: 2px; }
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px; border-radius: var(--r);
+  font-size: 10px; font-weight: 700;
+  letter-spacing: 1.5px; text-transform: uppercase;
+  color: var(--muted); cursor: pointer;
+  transition: all 0.2s; border: none; background: transparent; width: 100%; text-align: left;
+}
+.nav-item:hover { background: rgba(255,255,255,0.04); color: var(--text); }
+.nav-item.active { background: rgba(37,99,235,0.12); color: var(--accent); }
+.nav-item svg { width: 16px; height: 16px; flex-shrink: 0; opacity: 0.7; }
+.nav-item.active svg { opacity: 1; }
+
+.sidebar-footer {
+  padding: 14px 16px;
+  border-top: 1px solid var(--border);
+  background: rgba(0,0,0,0.2);
+}
+.sf-row { display: flex; justify-content: space-between; align-items: center; font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 8px; }
+.sf-stable { color: var(--success); }
+.sf-bar { height: 3px; background: var(--border); border-radius: 2px; overflow: hidden; }
+.sf-fill { height: 100%; background: var(--accent); width: 88%; border-radius: 2px; transition: width 1s; }
+
+/* ===================== MAIN CONTENT ===================== */
+.main-wrap { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); }
+
+/* Header */
+.topbar {
+  height: 52px; min-height: 52px;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+  padding: 0 20px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.tb-left { display: flex; align-items: center; gap: 16px; }
+.tb-coords { font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700; color: var(--accent); letter-spacing: 1px; display: flex; gap: 20px; }
+.tb-right { display: flex; align-items: center; gap: 12px; }
+.tb-badge { padding: 4px 10px; border-radius: 4px; font-size: 9px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; }
+.tb-badge.live  { background: rgba(239,68,68,0.1);  border: 0.5px solid rgba(239,68,68,0.25);  color: #ef4444; }
+.tb-badge.mesh  { background: rgba(16,185,129,0.1); border: 0.5px solid rgba(16,185,129,0.3);  color: #10b981; }
+.tb-badge.mode-s { background: rgba(16,185,129,0.08); border: 0.5px solid #1D9E75; color: #1D9E75; font-size: 9px; padding: 3px 10px; border-radius: 4px; }
+.tb-badge.mode-t { background: rgba(245,158,11,0.08); border: 0.5px solid #f59e0b; color: #f59e0b; font-size: 9px; padding: 3px 10px; border-radius: 4px; }
+#modeIndicator { transition: all 0.3s; }
+.tb-clock { font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 700; color: white; }
+.dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; }
+.d-green  { background: var(--success); }
+.d-amber  { background: var(--warning); }
+.d-red    { background: var(--danger); }
+.d-blue   { background: var(--accent); }
+.d-blink  { animation: blink 1.2s infinite; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.15} }
+
+/* ===================== 3-COL GRID ===================== */
+.gcs-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 240px 1fr 255px;
+  gap: 8px;
+  padding: 8px;
+  overflow: hidden;
+  min-height: 0;
+}
+
+/* ===================== PANEL CARD ===================== */
+.pcard {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  display: flex; flex-direction: column;
+  overflow: hidden;
+}
+.pcard-h {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border2);
+  font-size: 9px; font-weight: 800;
+  letter-spacing: 2.5px; text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* ===================== LEFT PANEL ===================== */
+.left-col { display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
+
+/* Camera */
+.cam-wrap { flex-shrink: 0; }
+.cam-feed {
+  background: #000;
+  border-radius: 8px;
+  border: 1px solid var(--border2);
+  position: relative; overflow: hidden;
+  height: 138px; margin-bottom: 6px;
+  cursor: pointer;
+}
+.cam-rec {
+  position: absolute; top: 6px; right: 8px;
+  display: flex; align-items: center; gap: 4px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 8px; color: var(--danger); z-index: 5;
+}
+.zoom-btn {
+  position: absolute; bottom: 6px; right: 6px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 8px;
+  background: rgba(5,5,5,0.9);
+  border: 0.5px solid var(--accent);
+  color: var(--accent); padding: 2px 7px;
+  border-radius: 3px; cursor: pointer;
+  transition: 0.2s; z-index: 10;
+}
+.zoom-btn:hover { background: var(--accent); color: white; }
+.cam-zoomed {
+  position: fixed !important;
+  top: 3%; left: 3%;
+  width: 94% !important;
+  height: 94% !important;
+  z-index: 9990;
+  border: 1.5px solid var(--accent) !important;
+  border-radius: 12px;
+}
+.cam-tabs { display: flex; gap: 4px; margin-bottom: 8px; }
+.c-tab {
+  flex: 1; padding: 5px 2px;
+  font-size: 8px; font-weight: 700;
+  letter-spacing: 1px; text-transform: uppercase;
+  border: 0.5px solid var(--border);
+  border-radius: 5px; cursor: pointer;
+  background: var(--secondary); color: var(--muted);
+  transition: all 0.2s;
+  font-family: 'JetBrains Mono', monospace;
+}
+.c-tab.on { background: rgba(37,99,235,0.15); border-color: var(--accent); color: var(--accent); }
+
+/* Mode switcher */
+.mode-row { display: flex; gap: 4px; margin-bottom: 0; }
+.m-btn {
+  flex: 1; padding: 7px 4px;
+  font-size: 8px; font-weight: 800;
+  letter-spacing: 1.5px; text-transform: uppercase;
+  border: 0.5px solid var(--border);
+  border-radius: 6px; cursor: pointer;
+  background: var(--secondary); color: var(--muted);
+  transition: all 0.2s;
+  font-family: 'JetBrains Mono', monospace;
+}
+.m-btn.search-on  { background: rgba(16,185,129,0.12); border-color: #1D9E75; color: #1D9E75; }
+.m-btn.stealth-on { background: rgba(245,158,11,0.12); border-color: #f59e0b; color: #f59e0b; }
+
+/* Telemetry */
+.tgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+.tcell {
+  background: var(--secondary);
+  border: 0.5px solid var(--border2);
+  border-radius: 6px; padding: 7px 8px;
+}
+.tl { font-size: 8px; color: var(--muted); letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 2px; font-weight: 700; }
+.tv { font-size: 16px; font-weight: 700; color: white; font-family: 'JetBrains Mono', monospace; }
+.tu { font-size: 9px; color: var(--muted); font-weight: 400; }
+
+/* ===================== CENTER MAP ===================== */
+.map-pcard { padding: 0; }
+.map-area { flex: 1; position: relative; overflow: hidden; border-radius: 0 0 12px 12px; min-height: 0; }
+svg.msv { position: absolute; inset: 0; width: 100%; height: 100%; }
+@keyframes pathDash { to { stroke-dashoffset: -20; } }
+.path-anim { stroke-dasharray: 4,4; animation: pathDash 1s linear infinite; }
+
+/* ===================== RIGHT PANEL ===================== */
+.right-col { display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
+
+/* Swarm intelligence buttons */
+.ai-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.ai-btn {
+  padding: 7px 4px;
+  font-size: 8px; font-weight: 700;
+  letter-spacing: 1px; text-transform: uppercase;
+  border: 0.5px solid var(--border);
+  border-radius: 6px; cursor: pointer;
+  background: var(--secondary); color: var(--muted);
+  transition: all 0.2s;
+  font-family: 'JetBrains Mono', monospace;
+}
+.ai-btn:hover { background: rgba(255,255,255,0.04); color: var(--text); }
+.ai-btn.on { background: rgba(37,99,235,0.15); border-color: var(--accent); color: var(--accent); }
+.ai-btn.warn { border-color: var(--warning); color: var(--warning); }
+.ai-btn.warn.on { background: rgba(245,158,11,0.12); }
+.ai-btn.heal { border-color: var(--amber); color: var(--amber); }
+.ai-btn.rtb  {
+  grid-column: span 2; margin-top: 2px;
+  border-color: var(--danger); color: var(--danger);
+  padding: 8px 4px;
+}
+.ai-btn.rtb:hover { background: rgba(239,68,68,0.08); }
+.ai-btn.rtb-fired { background: var(--danger); color: white; border-color: var(--danger); }
+.ai-btn.rtb-done  { background: rgba(16,185,129,0.12); color: var(--success); border-color: var(--success); }
+
+/* Drone unit cards */
+.drone-card {
+  background: var(--secondary);
+  border: 0.5px solid var(--border2);
+  border-radius: 8px; padding: 8px 10px;
+  cursor: pointer; margin-bottom: 4px;
+  transition: all 0.25s;
+}
+.drone-card:last-child { margin-bottom: 0; }
+.drone-card:hover { border-color: rgba(37,99,235,0.4); }
+.drone-card.sel { border-color: var(--accent); background: rgba(37,99,235,0.06); }
+.dc-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 5px; }
+.dc-id   { font-size: 10px; font-weight: 700; color: white; font-family: 'JetBrains Mono', monospace; }
+.dc-name { font-size: 8px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 1px; }
+.dc-badge { font-size: 8px; font-weight: 800; padding: 1px 6px; border-radius: 4px; letter-spacing: 1px; text-transform: uppercase; }
+.b-search  { background: rgba(16,185,129,0.12); color: #10b981; }
+.b-stealth { background: rgba(245,158,11,0.12); color: #f59e0b; }
+.b-rtb     { background: rgba(245,158,11,0.15); color: #f59e0b; }
+.b-offline { background: rgba(239,68,68,0.12); color: #ef4444; }
+.b-landed  { background: rgba(37,99,235,0.12); color: #2563eb; }
+.b-zone    { background: rgba(245,158,11,0.12); color: #f59e0b; }
+.bat-bar  { height: 2px; background: var(--border); border-radius: 2px; overflow: hidden; margin-bottom: 4px; }
+.bat-fill { height: 100%; border-radius: 2px; transition: width 0.5s; }
+.bf-hi  { background: var(--success); }
+.bf-mid { background: var(--warning); }
+.bf-lo  { background: var(--danger); }
+.dc-stats { display: flex; justify-content: space-between; font-size: 8px; color: var(--muted); font-family: 'JetBrains Mono', monospace; }
+
+/* Event log */
+.elog { flex: 1; overflow: hidden; }
+.elog-body { font-size: 9px; line-height: 1.9; overflow: hidden; }
+.eline { display: flex; gap: 8px; }
+.et   { color: var(--muted); min-width: 42px; font-family: 'JetBrains Mono', monospace; }
+.ei   { color: #10b981; }
+.ew   { color: #f59e0b; }
+.ed   { color: #ef4444; }
+
+/* ===================== FOOTER ===================== */
+.footer {
+  height: 36px; min-height: 36px;
+  border-top: 1px solid var(--border);
+  background: var(--panel);
+  padding: 0 20px;
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 9px; font-weight: 700;
+  letter-spacing: 2px; text-transform: uppercase;
+  color: var(--muted);
+}
+.ft-l, .ft-r { display: flex; gap: 16px; align-items: center; }
+
+/* ===================== RTB OVERLAY ===================== */
+#rtbOverlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(239,68,68,0.08);
+  z-index: 8000; border: 3px solid var(--danger);
+  pointer-events: none;
+  animation: rtbPulse 0.7s infinite;
+}
+#rtbBanner {
+  display: none; position: fixed;
+  top: 50%; left: 50%;
+  transform: translate(-50%,-50%);
+  background: var(--bg); border: 1.5px solid var(--danger);
+  color: var(--danger);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 20px; font-weight: 700;
+  letter-spacing: 5px; padding: 20px 48px;
+  z-index: 8001; border-radius: 8px;
+  animation: rtbPulse 0.7s infinite;
+}
+@keyframes rtbPulse { 0%,100%{opacity:1} 50%{opacity:0.45} }
+
+/* scrollbar hide */
+::-webkit-scrollbar { width: 0; height: 0; }
+</style>
+</head>
+<body class="scanline">
+
+<!-- RTB overlays -->
+<div id="rtbOverlay"></div>
+<div id="rtbBanner">⚠ EMERGENCY RTB — ALL UNITS</div>
+
+<!-- ==================== BOOT SCREEN ==================== -->
+<div id="boot" class="scanline">
+  <div class="boot-inner">
+    <div class="boot-shield">
+      <!-- Shield SVG -->
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+      </svg>
+      <div class="boot-ring"></div>
+    </div>
+    <div class="boot-title">TID<span>DA</span></div>
+    <div class="boot-sub mono">Tactical Intelligence · Distributed Drone Architecture</div>
+    <div class="boot-btn-wrap">
+      <button class="boot-btn" onclick="engageSystem()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        ENGAGE SYSTEM
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MAIN APP ==================== -->
+<div id="app">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="sidebar-shield">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+        </svg>
+      </div>
+      <div class="sidebar-title">TID<span>DA</span></div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <button class="nav-item active">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+        System Overview
+      </button>
+      <button class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M22 12h-4M6 12H2M12 6V2M12 22v-4"/></svg>
+        Active Missions
+      </button>
+      <button class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        Flight Logs
+      </button>
+      <button class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="6" width="22" height="12" rx="2"/><circle cx="12" cy="12" r="3"/></svg>
+        Power Mgmt
+      </button>
+      <button class="nav-item" style="margin-top:auto">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/></svg>
+        Sensor Hub
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="sf-row">
+        <span>System Status</span>
+        <span class="sf-stable">STABLE</span>
+      </div>
+      <div class="sf-bar"><div class="sf-fill"></div></div>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <div class="main-wrap">
+
+    <!-- TOP BAR -->
+    <div class="topbar">
+      <div class="tb-left">
+        <div class="tb-coords mono">
+          <span>LAT: 28.623°N</span>
+          <span>LON: 77.454°E</span>
+        </div>
+        <span id="onlineCountBadge" class="tb-badge mesh">3/4 ONLINE</span>
+      </div>
+      <div class="tb-right">
+        <span class="tb-badge live">Live Feed</span>
+        <span id="modeIndicator" class="tb-badge mode-s">SEARCH</span>
+        <span id="rtbStatusBadge" style="display:none;" class="tb-badge" style="color:var(--danger);border-color:var(--danger);">⚠ RTB ACTIVE</span>
+        <span class="tb-clock mono" id="clock">--:--:--</span>
+      </div>
+    </div>
+
+    <!-- 3-COL GCS GRID -->
+    <div class="gcs-grid">
+
+      <!-- ===== LEFT: CAMERA + CONTROLS ===== -->
+      <div class="left-col">
+
+        <!-- Camera Panel -->
+        <div class="pcard cam-wrap" style="flex-shrink:0;">
+          <div class="pcard-h">Camera Feed</div>
+          <div style="padding:8px 8px 2px;">
+            <div class="cam-feed" id="camFeed">
+              <svg style="position:absolute;inset:0;width:100%;height:100%;" viewBox="0 0 220 138" preserveAspectRatio="none">
+                <rect width="220" height="138" fill="#020202"/>
+
+                <!-- THERMAL -->
+                <g id="thermalView">
+                  <ellipse cx="110" cy="69" rx="30" ry="24" fill="#f59e0b" opacity="0.3"/>
+                  <ellipse cx="110" cy="69" rx="16" ry="12" fill="#f59e0b" opacity="0.55"/>
+                  <ellipse cx="110" cy="69" rx="6"  ry="5"  fill="#f59e0b" opacity="0.9"/>
+                  <text x="7" y="16" fill="#f59e0b" font-size="7" font-family="JetBrains Mono,monospace">THERMAL IR — T-01</text>
+                  <text x="7" y="26" fill="#f59e0b" font-size="6" font-family="monospace" opacity="0.5">32.4°C PEAK</text>
+                  <line x1="110" y1="55" x2="110" y2="83" stroke="rgba(255,255,255,0.2)" stroke-width="0.5"/>
+                  <line x1="96"  y1="69" x2="124" y2="69" stroke="rgba(255,255,255,0.2)" stroke-width="0.5"/>
+                </g>
+
+                <!-- RGB -->
+                <g id="rgbView" style="display:none;">
+                  <rect x="18" y="28" width="60" height="42" fill="#0e1a0e" rx="2"/>
+                  <rect x="88" y="48" width="82" height="58" fill="#0e1a0e" rx="2"/>
+                  <text x="7" y="16" fill="#10b981" font-size="7" font-family="JetBrains Mono,monospace">RGB HD — T-02</text>
+                  <text x="7" y="26" fill="#10b981" font-size="6" font-family="monospace" opacity="0.5">720p / 60fps</text>
+                  <line x1="110" y1="55" x2="110" y2="83" stroke="rgba(255,255,255,0.2)" stroke-width="0.5"/>
+                  <line x1="96"  y1="69" x2="124" y2="69" stroke="rgba(255,255,255,0.2)" stroke-width="0.5"/>
+                </g>
+
+                <!-- MULTI -->
+                <g id="multiView" style="display:none;">
+                  <line x1="110" y1="0" x2="110" y2="138" stroke="#1e293b" stroke-width="1.5"/>
+                  <line x1="0" y1="69" x2="220" y2="69" stroke="#1e293b" stroke-width="1.5"/>
+                  <!-- T-01 IR -->
+                  <rect x="0" y="0" width="110" height="69" fill="#020202"/>
+                  <text x="4" y="10" fill="#f59e0b" font-size="5" font-family="monospace">T-01 [IR]</text>
+                  <ellipse cx="55" cy="36" rx="14" ry="9" fill="#f59e0b" opacity="0.4"/>
+                  <!-- T-02 RGB -->
+                  <rect x="110" y="0" width="110" height="69" fill="#050a05"/>
+                  <text x="114" y="10" fill="#10b981" font-size="5" font-family="monospace">T-02 [RGB]</text>
+                  <rect x="148" y="16" width="28" height="26" fill="#0e1a0e"/>
+                  <!-- T-03 NVG -->
+                  <rect x="0" y="69" width="110" height="69" fill="#020a02"/>
+                  <text x="4" y="78" fill="#2563eb" font-size="5" font-family="monospace">T-03 [NVG]</text>
+                  <circle cx="55" cy="103" r="10" fill="none" stroke="#2563eb" stroke-dasharray="1.5,1.5"/>
+                  <!-- T-04 ERR -->
+                  <rect x="110" y="69" width="110" height="69" fill="#0a0202"/>
+                  <text x="114" y="78" fill="#ef4444" font-size="5" font-family="monospace">T-04 [ERR]</text>
+                  <line x1="110" y1="69" x2="220" y2="138" stroke="#ef4444" opacity="0.2"/>
+                  <line x1="220" y1="69" x2="110" y2="138" stroke="#ef4444" opacity="0.2"/>
+                  <text x="145" y="106" fill="#ef4444" font-size="5" font-family="monospace" opacity="0.5">NO SIGNAL</text>
+                </g>
+
+                <!-- Threat cam overlay -->
+                <g id="aiCamThreat" style="display:none;">
+                  <rect x="68" y="36" width="68" height="54" fill="none" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="2,2"/>
+                  <text x="69" y="33" fill="#ef4444" font-size="7" font-family="monospace">THREAT [98%]</text>
+                  <circle cx="102" cy="63" r="2.5" fill="#ef4444"/>
+                </g>
+              </svg>
+              <div class="cam-rec"><span class="dot d-red d-blink"></span>REC</div>
+              <button class="zoom-btn mono" id="btnZoom" onclick="toggleZoom()">+ZOOM</button>
+            </div>
+
+            <!-- Cam tabs -->
+            <div class="cam-tabs">
+              <button class="c-tab on" id="ctThermal" onclick="setCam('thermal')">T-01 IR</button>
+              <button class="c-tab"    id="ctRgb"     onclick="setCam('rgb')">T-02 RGB</button>
+              <button class="c-tab"    id="ctMulti"   onclick="setCam('multi')">MULTI</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Flight Mode -->
+        <div class="pcard" style="flex-shrink:0;">
+          <div class="pcard-h">Flight Mode</div>
+          <div style="padding:8px;">
+            <div class="mode-row">
+              <button class="m-btn search-on"  id="btnSearch"  onclick="setMode('search')">⬡ SEARCH</button>
+              <button class="m-btn"             id="btnStealth" onclick="setMode('stealth')">◈ STEALTH</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Telemetry -->
+        <div class="pcard" style="flex:1;min-height:0;">
+          <div class="pcard-h">Telemetry — Active</div>
+          <div style="padding:8px;display:flex;flex-direction:column;gap:6px;flex:1;">
+            <div class="tgrid">
+              <div class="tcell"><div class="tl">ALT</div><div class="tv" id="altVal">18<span class="tu">m</span></div></div>
+              <div class="tcell"><div class="tl">SPD</div><div class="tv" id="spdVal">4.2<span class="tu">m/s</span></div></div>
+              <div class="tcell"><div class="tl">BAT</div><div class="tv" id="batVal">87<span class="tu">%</span></div></div>
+              <div class="tcell"><div class="tl">RNG</div><div class="tv">342<span class="tu">m</span></div></div>
+            </div>
+            <!-- Live signal bar -->
+            <div style="padding:8px;background:var(--secondary);border:0.5px solid var(--border2);border-radius:6px;position:relative;overflow:hidden;">
+              <div style="font-size:9px;font-weight:700;color:var(--muted);letter-spacing:1.5px;text-align:center;text-transform:uppercase;font-family:'JetBrains Mono',monospace;" id="sigTxt">Signal: 92%</div>
+              <div id="sigSweep" style="position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(37,99,235,0.12),transparent);width:33%;animation:sweep 3s linear infinite;"></div>
+            </div>
+            @keyframes sweep { 0%{transform:translateX(-300%)} 100%{transform:translateX(400%)} }
+          </div>
+        </div>
+
+      </div><!-- /left-col -->
+
+      <!-- ===== CENTER: TACTICAL MAP ===== -->
+      <div class="pcard map-pcard" style="padding:0;">
+        <div class="pcard-h" style="border-radius:12px 12px 0 0;">Tactical Map — URBAN ZONE</div>
+        <div class="map-area">
+          <svg class="msv" viewBox="0 0 460 400">
+            <defs>
+              <pattern id="mgrid" width="22" height="22" patternUnits="userSpaceOnUse">
+                <path d="M 22 0 L 0 0 0 22" fill="none" stroke="#0f1929" stroke-width="0.5"/>
+              </pattern>
+            </defs>
+            <rect width="460" height="400" fill="url(#mgrid)"/>
+
+            <!-- Buildings -->
+            <rect x="115" y="78"  width="92" height="122" fill="#080808" stroke="#1e293b" rx="3"/>
+            <text x="161" y="144" text-anchor="middle" fill="#334155" font-size="8" font-family="monospace">BLDG A</text>
+            <rect x="258" y="58"  width="72" height="92"  fill="#080808" stroke="#1e293b" rx="3"/>
+            <text x="294" y="108" text-anchor="middle" fill="#334155" font-size="8" font-family="monospace">BLDG B</text>
+            <rect x="275" y="222" width="102" height="82" fill="#080808" stroke="#1e293b" rx="3"/>
+            <text x="326" y="268" text-anchor="middle" fill="#334155" font-size="8" font-family="monospace">BLDG C</text>
+            <rect x="48"  y="232" width="82" height="62"  fill="#080808" stroke="#1e293b" rx="3"/>
+            <text x="89"  y="268" text-anchor="middle" fill="#334155" font-size="8" font-family="monospace">BLDG D</text>
+
+            <!-- Mesh lines -->
+            <line x1="85"  y1="168" x2="198" y2="118" stroke="#2563eb" stroke-width="0.6" stroke-dasharray="3,3" opacity="0.5"/>
+            <line x1="198" y1="118" x2="310" y2="154" stroke="#2563eb" stroke-width="0.6" stroke-dasharray="3,3" opacity="0.5"/>
+            <line x1="310" y1="154" x2="375" y2="298" stroke="#2563eb" stroke-width="0.6" stroke-dasharray="3,3" opacity="0.3"/>
+            <line x1="198" y1="118" x2="156" y2="240" stroke="#2563eb" stroke-width="0.6" stroke-dasharray="3,3" opacity="0.4"/>
+
+            <!-- AI: Zone Assignment -->
+            <g id="aiZones" style="display:none;">
+              <rect x="28" y="28" width="214" height="308" fill="none" stroke="#10b981" stroke-width="1" opacity="0.3" stroke-dasharray="5,4"/>
+              <text x="33" y="44" fill="#10b981" font-size="8" font-family="monospace" opacity="0.7">ZONE ALPHA — T-01 / T-02</text>
+              <rect x="252" y="28" width="204" height="308" fill="none" stroke="#f59e0b" stroke-width="1" opacity="0.3" stroke-dasharray="5,4"/>
+              <text x="257" y="44" fill="#f59e0b" font-size="8" font-family="monospace" opacity="0.7">ZONE BRAVO — T-03 / T-04</text>
+            </g>
+
+            <!-- AI: Threat Detection -->
+            <g id="aiThreat" style="display:none;">
+              <polygon points="288,107 293,96 298,107 293,118" fill="#ef4444"/>
+              <circle cx="293" cy="107" r="12" fill="none" stroke="#ef4444" opacity="0.5">
+                <animate attributeName="r" values="10;28;10" dur="1.5s" repeatCount="indefinite"/>
+                <animate attributeName="opacity" values="0.6;0;0.6" dur="1.5s" repeatCount="indefinite"/>
+              </circle>
+              <text x="302" y="102" fill="#ef4444" font-size="7" font-family="monospace">THREAT [98%]</text>
+              <path d="M 293 107 Q 250 148 198 118" fill="none" stroke="#ef4444" stroke-width="1.5" class="path-anim"/>
+            </g>
+
+            <!-- AI: Acoustic -->
+            <g id="aiAcoustic" style="display:none;">
+              <circle cx="166" cy="222" r="0" fill="none" stroke="#10b981" stroke-width="1">
+                <animate attributeName="r" values="0;60" dur="2s" repeatCount="indefinite"/>
+                <animate attributeName="opacity" values="0.8;0" dur="2s" repeatCount="indefinite"/>
+              </circle>
+              <circle cx="166" cy="222" r="0" fill="none" stroke="#10b981" stroke-width="1">
+                <animate attributeName="r" values="0;60" dur="2s" begin="1s" repeatCount="indefinite"/>
+                <animate attributeName="opacity" values="0.8;0" dur="2s" begin="1s" repeatCount="indefinite"/>
+              </circle>
+              <text x="176" y="226" fill="#10b981" font-size="7" font-family="monospace">AUDIO: 85dB</text>
+            </g>
+
+            <!-- RTB Paths -->
+            <g id="rtbPaths" style="display:none;">
+              <line x1="85"  y1="168" x2="28" y2="370" stroke="#ef4444" stroke-width="1.5" class="path-anim"/>
+              <line x1="198" y1="118" x2="28" y2="370" stroke="#ef4444" stroke-width="1.5" class="path-anim"/>
+              <line x1="310" y1="154" x2="28" y2="370" stroke="#ef4444" stroke-width="1.5" class="path-anim"/>
+              <line x1="156" y1="240" x2="28" y2="370" stroke="#ef4444" stroke-width="1.5" class="path-anim"/>
+            </g>
+
+            <!-- Home Base -->
+            <rect x="14" y="350" width="30" height="30" rx="3" fill="#050505" stroke="#2563eb" stroke-width="0.8"/>
+            <text x="29" y="362" text-anchor="middle" fill="#2563eb" font-size="6" font-family="monospace">HOME</text>
+            <text x="29" y="373" text-anchor="middle" fill="#334155" font-size="5" font-family="monospace">BASE</text>
+
+            <!-- Drone Nodes -->
+            <g id="d1" transform="translate(82,165)">
+              <circle r="5" fill="#10b981"/>
+              <circle r="12" fill="none" stroke="#10b981" stroke-width="1" opacity="0.4">
+                <animate attributeName="r" values="12;20;12" dur="2s" repeatCount="indefinite"/>
+                <animate attributeName="opacity" values="0.4;0;0.4" dur="2s" repeatCount="indefinite"/>
+              </circle>
+              <text x="9" y="-6" fill="#10b981" font-size="7" font-family="JetBrains Mono,monospace">T-01</text>
+            </g>
+
+            <g id="d2" transform="translate(195,115)">
+              <circle r="5" fill="#10b981"/>
+              <circle r="12" fill="none" stroke="#10b981" stroke-width="1" opacity="0.4">
+                <animate attributeName="r" values="12;20;12" dur="2.4s" repeatCount="indefinite"/>
+                <animate attributeName="opacity" values="0.4;0;0.4" dur="2.4s" repeatCount="indefinite"/>
+              </circle>
+              <path id="healPath" d="M 0 0 L 180 178" fill="none" stroke="#f59e0b" stroke-width="1" class="path-anim" style="display:none;"/>
+              <text x="9" y="-6" fill="#10b981" font-size="7" font-family="JetBrains Mono,monospace">T-02</text>
+            </g>
+
+            <g id="d3" transform="translate(153,237)">
+              <circle r="5" fill="#f59e0b"/>
+              <circle r="12" fill="none" stroke="#f59e0b" stroke-width="1" opacity="0.4">
+                <animate attributeName="r" values="12;17;12" dur="3.2s" repeatCount="indefinite"/>
+                <animate attributeName="opacity" values="0.4;0;0.4" dur="3.2s" repeatCount="indefinite"/>
+              </circle>
+              <text x="9" y="-6" fill="#f59e0b" font-size="7" font-family="JetBrains Mono,monospace">T-03</text>
+            </g>
+
+            <g id="d4" transform="translate(374,296)">
+              <circle id="d4node" r="5" fill="#10b981"/>
+              <circle id="d4pulse" r="12" fill="none" stroke="#10b981" stroke-width="1" opacity="0.4">
+                <animate attributeName="r" values="12;20;12" dur="2.8s" repeatCount="indefinite"/>
+                <animate attributeName="opacity" values="0.4;0;0.4" dur="2.8s" repeatCount="indefinite"/>
+              </circle>
+              <text id="d4label" x="9" y="-6" fill="#10b981" font-size="7" font-family="JetBrains Mono,monospace">T-04</text>
+            </g>
+
+            <!-- Mode badge -->
+            <g id="modeBadge">
+              <rect x="340" y="8" width="112" height="19" rx="3" fill="rgba(5,5,5,0.9)" stroke="#10b981" stroke-width="0.6"/>
+              <text id="modeBadgeTxt" x="396" y="21" text-anchor="middle" fill="#10b981" font-size="8" font-family="JetBrains Mono,monospace" letter-spacing="1">SEARCH MODE</text>
+            </g>
+
+            <!-- Coords -->
+            <text x="8" y="393" fill="#334155" font-size="8" font-family="monospace">28.623°N  77.454°E  |  MESH: 4 NODES  |  ALT ZONE: URBAN</text>
+          </svg>
+        </div>
+      </div><!-- /center -->
+
+      <!-- ===== RIGHT: SWARM CONTROLS ===== -->
+      <div class="right-col">
+
+        <!-- Swarm Intelligence -->
+        <div class="pcard" style="flex-shrink:0;">
+          <div class="pcard-h">Swarm Intelligence</div>
+          <div style="padding:8px;">
+            <div class="ai-grid">
+              <button class="ai-btn" id="btnZoneAI"   onclick="toggleAI('aiZones','btnZoneAI')">ZONE ASSIGN</button>
+              <button class="ai-btn" id="btnThreatAI" onclick="toggleAI('aiThreat','btnThreatAI')">THREAT PATH</button>
+              <button class="ai-btn" id="btnAcoustic" onclick="toggleAI('aiAcoustic','btnAcoustic')">ACOUSTIC</button>
+              <button class="ai-btn heal" id="healBtn" onclick="triggerHeal(this)">SIM: HEAL</button>
+              <button class="ai-btn rtb" id="rtbBtn" onclick="emergencyRTB()">⚠ EMERGENCY RTB ALL</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Swarm Units — ALL 4 DRONES -->
+        <div class="pcard" style="flex-shrink:0;">
+          <div class="pcard-h">Swarm Units</div>
+          <div style="padding:6px 8px 4px;">
+
+            <div id="dc-t01" class="drone-card sel" onclick="selectDrone('dc-t01')">
+              <div class="dc-top">
+                <div><div class="dc-id">T-01  <span style="font-size:8px;font-weight:500;color:var(--muted)">SPECTER-01</span></div></div>
+                <span class="dc-badge b-search" id="t1badge">SEARCH</span>
+              </div>
+              <div class="bat-bar"><div class="bat-fill bf-hi" style="width:87%"></div></div>
+              <div class="dc-stats"><span>87%</span><span>18m alt</span><span>4.2m/s</span></div>
+            </div>
+
+            <div id="dc-t02" class="drone-card" onclick="selectDrone('dc-t02')">
+              <div class="dc-top">
+                <div><div class="dc-id">T-02  <span style="font-size:8px;font-weight:500;color:var(--muted)">RAVEN-04</span></div></div>
+                <span class="dc-badge b-search" id="t2badge">SEARCH</span>
+              </div>
+              <div class="bat-bar"><div class="bat-fill bf-hi" style="width:74%"></div></div>
+              <div class="dc-stats"><span>74%</span><span id="t2stat">22m alt</span><span>3.8m/s</span></div>
+            </div>
+
+            <!-- T-03 — WAS MISSING, NOW ADDED -->
+            <div id="dc-t03" class="drone-card" onclick="selectDrone('dc-t03')">
+              <div class="dc-top">
+                <div><div class="dc-id">T-03  <span style="font-size:8px;font-weight:500;color:var(--muted)">GHOST-09</span></div></div>
+                <span class="dc-badge b-stealth" id="t3badge">STEALTH</span>
+              </div>
+              <div class="bat-bar"><div class="bat-fill bf-mid" style="width:51%"></div></div>
+              <div class="dc-stats"><span>51%</span><span>4m alt</span><span>0.8m/s</span></div>
+            </div>
+
+            <div id="dc-t04" class="drone-card" onclick="selectDrone('dc-t04')">
+              <div class="dc-top">
+                <div><div class="dc-id">T-04  <span style="font-size:8px;font-weight:500;color:var(--muted)">WASP-22</span></div></div>
+                <span class="dc-badge b-search" id="t4badge">SEARCH</span>
+              </div>
+              <div class="bat-bar"><div class="bat-fill bf-hi" id="t4batfill" style="width:65%"></div></div>
+              <div class="dc-stats"><span id="t4battxt">65%</span><span id="t4stat">15m alt</span><span>2.4m/s</span></div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Event Log -->
+        <div class="pcard elog" style="flex:1;min-height:0;">
+          <div class="pcard-h">Event Log</div>
+          <div style="padding:8px;height:calc(100% - 34px);overflow:hidden;">
+            <div class="elog-body" id="elogBody">
+              <div class="eline"><span class="et">09:42</span><span class="ei">T-01 scanning grid</span></div>
+              <div class="eline"><span class="et">09:41</span><span class="ew">T-03 stealth entry</span></div>
+              <div class="eline"><span class="et">09:40</span><span class="ei">Mesh link stable</span></div>
+              <div class="eline"><span class="et">09:38</span><span class="ew">T-04 zone B assign</span></div>
+              <div class="eline"><span class="et">09:35</span><span class="ei">Swarm launched OK</span></div>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /right-col -->
+
+    </div><!-- /gcs-grid -->
+
+    <!-- FOOTER -->
+    <div class="footer">
+      <div class="ft-l">
+        <span><span class="dot d-green d-blink"></span>UDP 14550</span>
+        <span><span class="dot d-blue"></span>Matrix Auth: OK</span>
+        <span id="swarmFt" style="color:var(--muted)">SWARM: 3/4</span>
+        <span id="rtbFtStatus" style="display:none;color:var(--danger)">⚠ RTB ACTIVE</span>
+      </div>
+      <div class="ft-r">
+        <span id="pingVal" class="mono">PING: 42ms</span>
+        <span class="mono">UPTIME: <span id="uptime">00:07:23</span></span>
+        <span style="opacity:0.4">TIDDA // GCS v2.0</span>
+      </div>
+    </div>
+
+  </div><!-- /main-wrap -->
+</div><!-- /app -->
+
+<script>
+/* ============================================================
+   STATE
+   ============================================================ */
+let uptimeSec  = 443;
+let isZoomed   = false;
+let curMode    = 'search';
+let rtbFired   = false;
+let healDone   = false;
+
+/* ============================================================
+   BOOT
+   ============================================================ */
+function engageSystem() {
+  const boot = document.getElementById('boot');
+  const app  = document.getElementById('app');
+  boot.classList.add('hidden');
+  setTimeout(() => {
+    boot.style.display = 'none';
+    app.classList.add('visible');
+    addLog('ei', 'System protocols initialized');
+    addLog('ei', 'Swarm connectivity established');
+    addLog('ew', 'T-04 low battery warning');
+  }, 700);
+}
+
+/* ============================================================
+   ZOOM
+   ============================================================ */
+function toggleZoom() {
+  isZoomed = !isZoomed;
+  document.getElementById('camFeed').classList.toggle('cam-zoomed', isZoomed);
+  document.getElementById('btnZoom').textContent = isZoomed ? '−ZOOM' : '+ZOOM';
+}
+
+/* ============================================================
+   CAMERA TOGGLE
+   ============================================================ */
+function setCam(c) {
+  const views = { thermal:'thermalView', rgb:'rgbView', multi:'multiView' };
+  const btns  = { thermal:'ctThermal', rgb:'ctRgb', multi:'ctMulti' };
+  Object.keys(views).forEach(k => {
+    document.getElementById(views[k]).style.display = k===c ? '' : 'none';
+    document.getElementById(btns[k]).className = 'c-tab' + (k===c ? ' on':'');
+  });
+  // FIX: Threat cam overlay — only show on non-multi views
+  const threat = document.getElementById('aiCamThreat');
+  if (threat.style.display !== 'none') {
+    threat.style.display = c === 'multi' ? 'none' : 'block';
+  }
+  addLog('ei', 'Camera: ' + c.toUpperCase());
+}
+
+/* ============================================================
+   FLIGHT MODE TOGGLE — FULLY FIXED
+   ============================================================ */
+function setMode(m) {
+  curMode = m;
+  const isS = m === 'search';
+
+  document.getElementById('btnSearch').className  = 'm-btn' + (isS  ? ' search-on' : '');
+  document.getElementById('btnStealth').className = 'm-btn' + (!isS ? ' stealth-on': '');
+
+  // Header badge
+  const mi = document.getElementById('modeIndicator');
+  mi.textContent = isS ? 'SEARCH' : 'STEALTH';
+  mi.className   = 'tb-badge ' + (isS ? 'mode-s' : 'mode-t');
+
+  // Map badge
+  const rect = document.querySelector('#modeBadge rect');
+  const txt  = document.getElementById('modeBadgeTxt');
+  rect.setAttribute('stroke', isS ? '#10b981' : '#f59e0b');
+  txt.setAttribute('fill', isS ? '#10b981' : '#f59e0b');
+  txt.textContent = isS ? 'SEARCH MODE' : 'STEALTH MODE';
+
+  addLog(isS ? 'ei' : 'ew', 'Mode switched: ' + (isS ? 'SEARCH' : 'STEALTH'));
+}
+
+/* ============================================================
+   SWARM AI TOGGLES — THREAT FIX INCLUDED
+   ============================================================ */
+function toggleAI(elId, btnId) {
+  const el   = document.getElementById(elId);
+  const btn  = document.getElementById(btnId);
+  const isOn = el.style.display === 'none' || el.style.display === '';
+  el.style.display = isOn ? 'block' : 'none';
+  btn.classList.toggle('on', isOn);
+
+  // FIX: Threat cam overlay logic
+  if (elId === 'aiThreat') {
+    const multiActive = document.getElementById('multiView').style.display !== 'none';
+    document.getElementById('aiCamThreat').style.display = (isOn && !multiActive) ? 'block' : 'none';
+  }
+
+  addLog(isOn ? 'ei' : 'ew', (isOn ? 'ON' : 'OFF') + ': ' + elId.replace('ai','').toUpperCase());
+}
+
+/* ============================================================
+   SELF-HEAL SIMULATION — FULL WITH RESET
+   ============================================================ */
+function triggerHeal(btn) {
+  if (healDone) return;
+  healDone = true;
+  btn.textContent = 'HEALING...';
+  btn.style.opacity = '0.5';
+  btn.style.pointerEvents = 'none';
+
+  // T-04 goes offline
+  document.getElementById('d4node').setAttribute('fill', '#ef4444');
+  document.getElementById('t4batfill').style.width = '0%';
+  document.getElementById('t4batfill').className = 'bat-fill bf-lo';
+  document.getElementById('t4battxt').textContent = '0%';
+  document.getElementById('t4stat').textContent = 'OFFLINE';
+  document.getElementById('t4stat').style.color = '#ef4444';
+  document.getElementById('t4badge').textContent = 'OFFLINE';
+  document.getElementById('t4badge').className = 'dc-badge b-offline';
+  document.getElementById('onlineCountBadge').textContent = '2/4 ONLINE';
+  document.getElementById('swarmFt').textContent = 'SWARM: 2/4';
+  addLog('ed', 'T-04 OFFLINE — signal lost');
+
+  // T-02 reroutes
+  setTimeout(() => {
+    document.getElementById('healPath').style.display = 'block';
+    document.getElementById('t2stat').textContent = 'RE-ROUTING';
+    document.getElementById('t2stat').style.color = '#f59e0b';
+    document.getElementById('t2badge').textContent = 'ZONE A+B';
+    document.getElementById('t2badge').className = 'dc-badge b-zone';
+    addLog('ew', 'T-02 covering T-04 zone');
+
+    const d2 = document.getElementById('d2');
+    d2.style.transition = 'transform 3s ease-in-out';
+    d2.setAttribute('transform', 'translate(357,263)');
+
+    setTimeout(() => {
+      document.getElementById('healPath').style.display = 'none';
+      document.getElementById('t2stat').textContent = 'ZONE SECURED';
+      document.getElementById('t2stat').style.color = '#10b981';
+      document.getElementById('onlineCountBadge').textContent = '3/4 ONLINE';
+      document.getElementById('swarmFt').textContent = 'SWARM: 3/4';
+      btn.textContent = '✓ HEALED';
+      btn.style.opacity = '1';
+      btn.style.background = 'rgba(16,185,129,0.12)';
+      btn.style.borderColor = '#10b981';
+      btn.style.color = '#10b981';
+      addLog('ei', 'Self-heal complete — swarm stable');
+    }, 3000);
+  }, 1000);
+}
+
+/* ============================================================
+   EMERGENCY RTB — FULL WITH OVERLAY + RESET
+   ============================================================ */
+function emergencyRTB() {
+  if (rtbFired) return;
+  rtbFired = true;
+
+  const btn = document.getElementById('rtbBtn');
+  btn.classList.add('rtb-fired');
+  btn.textContent = '⚠ RTB EXECUTING...';
+  btn.style.pointerEvents = 'none';
+
+  document.getElementById('rtbOverlay').style.display = 'block';
+  document.getElementById('rtbBanner').style.display  = 'block';
+  document.getElementById('rtbPaths').style.display   = 'block';
+  document.getElementById('rtbStatusBadge').style.display = 'inline';
+  document.getElementById('rtbFtStatus').style.display    = 'inline';
+
+  addLog('ed', '⚠ EMERGENCY RTB — all units');
+
+  ['t1badge','t2badge','t3badge'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el && el.textContent !== 'OFFLINE') {
+      el.textContent = 'RTB';
+      el.className   = 'dc-badge b-rtb';
+    }
+  });
+
+  setTimeout(() => {
+    document.getElementById('rtbOverlay').style.display = 'none';
+    document.getElementById('rtbBanner').style.display  = 'none';
+    document.getElementById('rtbPaths').style.display   = 'none';
+    document.getElementById('rtbStatusBadge').style.display = 'none';
+    document.getElementById('rtbFtStatus').style.display    = 'none';
+
+    ['t1badge','t2badge','t3badge'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el && el.textContent !== 'OFFLINE') {
+        el.textContent = 'LANDED';
+        el.className   = 'dc-badge b-landed';
+      }
+    });
+
+    btn.classList.remove('rtb-fired');
+    btn.classList.add('rtb-done');
+    btn.textContent = '↻ SYSTEM REBOOT';
+    btn.style.pointerEvents = 'auto';
+    btn.onclick = resetSwarm;
+    addLog('ei', 'All units RTB complete — landed');
+  }, 4000);
+}
+
+/* ============================================================
+   RESET SWARM — FULL STATE RESTORE
+   ============================================================ */
+function resetSwarm() {
+  rtbFired = false;
+  healDone = false;
+
+  const btn = document.getElementById('rtbBtn');
+  btn.classList.remove('rtb-fired','rtb-done');
+  btn.className   = 'ai-btn rtb';
+  btn.textContent = '⚠ EMERGENCY RTB ALL';
+  btn.style.background   = '';
+  btn.style.borderColor  = '';
+  btn.style.color        = '';
+  btn.style.pointerEvents = 'auto';
+  btn.onclick = emergencyRTB;
+
+  // Reset T-04
+  document.getElementById('d4node').setAttribute('fill', '#10b981');
+  document.getElementById('t4batfill').style.width = '65%';
+  document.getElementById('t4batfill').className = 'bat-fill bf-hi';
+  document.getElementById('t4battxt').textContent = '65%';
+  document.getElementById('t4stat').textContent = '15m alt';
+  document.getElementById('t4stat').style.color = '';
+  document.getElementById('t4badge').textContent = 'SEARCH';
+  document.getElementById('t4badge').className = 'dc-badge b-search';
+
+  // Reset T-02
+  const d2 = document.getElementById('d2');
+  d2.style.transition = 'none';
+  d2.setAttribute('transform', 'translate(195,115)');
+  document.getElementById('t2stat').textContent = '22m alt';
+  document.getElementById('t2stat').style.color = '';
+  document.getElementById('t2badge').textContent = 'SEARCH';
+  document.getElementById('t2badge').className = 'dc-badge b-search';
+
+  // Reset counters
+  document.getElementById('onlineCountBadge').textContent = '4/4 ONLINE';
+  document.getElementById('swarmFt').textContent = 'SWARM: 4/4';
+
+  // Reset mode badges
+  setMode(curMode);
+
+  // Reset heal btn
+  const hb = document.getElementById('healBtn');
+  hb.textContent = 'SIM: HEAL';
+  hb.style.background   = '';
+  hb.style.borderColor  = '';
+  hb.style.color        = '';
+  hb.style.opacity      = '1';
+  hb.style.pointerEvents = 'auto';
+  hb.onclick = function(){ triggerHeal(this); };
+
+  addLog('ei', 'System rebooted — swarm ready');
+}
+
+/* ============================================================
+   DRONE SELECT
+   ============================================================ */
+function selectDrone(id) {
+  document.querySelectorAll('.drone-card').forEach(el => el.classList.remove('sel'));
+  document.getElementById(id).classList.add('sel');
+}
+
+/* ============================================================
+   EVENT LOG
+   ============================================================ */
+function addLog(cls, msg) {
+  const log  = document.getElementById('elogBody');
+  const d    = new Date();
+  const t    = String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+  const line = document.createElement('div');
+  line.className = 'eline';
+  line.innerHTML = `<span class="et">${t}</span><span class="${cls}">${msg}</span>`;
+  log.insertBefore(line, log.firstChild);
+  if (log.children.length > 9) log.removeChild(log.lastChild);
+}
+
+/* ============================================================
+   TIMERS + TELEMETRY
+   ============================================================ */
+function tick() {
+  const d = new Date();
+  document.getElementById('clock').textContent = d.toLocaleTimeString();
+  uptimeSec++;
+  const h = Math.floor(uptimeSec/3600),
+        m = Math.floor((uptimeSec%3600)/60),
+        s = uptimeSec % 60;
+  document.getElementById('uptime').textContent =
+    String(h).padStart(2,'0') + ':' + String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
+}
+
+function animateTelem() {
+  const baseAlt = curMode === 'search' ? 17 : 3;
+  const baseSpd = curMode === 'search' ? 3.8 : 0.5;
+  const alt = (baseAlt + Math.random() * 2).toFixed(0);
+  const spd = (baseSpd + Math.random() * 0.8).toFixed(1);
+  document.getElementById('altVal').innerHTML = alt + '<span class="tu">m</span>';
+  document.getElementById('spdVal').innerHTML = spd + '<span class="tu">m/s</span>';
+  document.getElementById('pingVal').textContent = 'PING: ' + (38 + Math.floor(Math.random()*12)) + 'ms';
+  const sig = (88 + Math.random()*8).toFixed(0);
+  document.getElementById('sigTxt').textContent = 'Signal Link: ' + sig + '%';
+}
+
+setInterval(tick, 1000);
+setInterval(animateTelem, 2500);
+tick();
+</script>
+</body>
+</html>
